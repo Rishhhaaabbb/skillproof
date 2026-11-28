@@ -10,6 +10,11 @@ Runs weekly for all users:
   6. Expires stale tasks and generates replacements
 
 Rate-limited by the SCHEDULER_SECRET header — returns 403 on mismatch.
+
+IMPORTANT: The endpoint returns 202 immediately and runs all work in a
+background thread. This is required because Render's free tier kills HTTP
+connections after ~30 seconds — processing multiple users inline always
+caused a timeout, which made the GitHub Actions workflow fail every week.
 """
 from __future__ import annotations
 
@@ -17,7 +22,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, Dict
 
-from fastapi import APIRouter, Header, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, status
 from sqlalchemy.orm import Session
 
 from config import settings
@@ -31,14 +36,15 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/internal", tags=["scheduler"])
 
 
-@router.post("/run-weekly-reanalysis")
+@router.post("/run-weekly-reanalysis", status_code=202)
 def run_weekly_reanalysis(
+    background_tasks: BackgroundTasks,
     x_scheduler_secret: str = Header(..., alias="X-Scheduler-Secret"),
 ) -> Dict[str, Any]:
     """Trigger weekly re-analysis for all users.
 
-    Protected by X-Scheduler-Secret header — only GitHub Actions cron should
-    call this endpoint. Returns 403 on secret mismatch.
+    Returns 202 immediately — all work runs in a background thread.
+    Protected by X-Scheduler-Secret header — only GitHub Actions should call this.
     """
     if x_scheduler_secret != settings.SCHEDULER_SECRET:
         raise HTTPException(
@@ -46,9 +52,15 @@ def run_weekly_reanalysis(
             detail="Invalid scheduler secret",
         )
 
+    background_tasks.add_task(_run_all_users)
+    logger.info("Scheduler: weekly re-analysis queued in background")
+    return {"status": "accepted", "message": "Weekly re-analysis started in background"}
+
+
+def _run_all_users() -> None:
+    """Process all users in background — called via FastAPI BackgroundTasks."""
     db: Session = SessionLocal()
     results = {"processed": 0, "errors": 0, "task_completions": 0, "score_changes": 0}
-
     try:
         users = db.query(User).filter(User.github_username.isnot(None)).all()
         logger.info("Scheduler: processing %d users", len(users))
@@ -57,15 +69,16 @@ def run_weekly_reanalysis(
             try:
                 _process_user(db, user, results)
                 results["processed"] += 1
+                db.commit()  # commit after each user so partial success is preserved
             except Exception as exc:
-                logger.error("Scheduler error for user %d: %s", user.id, exc)
+                logger.error("Scheduler error for user %d (%s): %s", user.id, user.github_username, exc)
                 results["errors"] += 1
+                db.rollback()
                 continue
 
-        db.commit()
         logger.info("Scheduler complete: %s", results)
-        return results
-
+    except Exception as exc:
+        logger.error("Scheduler fatal error: %s", exc)
     finally:
         db.close()
 

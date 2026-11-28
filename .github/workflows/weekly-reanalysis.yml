@@ -7,36 +7,38 @@ on:
   workflow_dispatch: {}  # Allow manual trigger from GitHub UI
 
 # Required GitHub Actions secrets (set in repo Settings → Secrets → Actions):
-#   BACKEND_URL       — e.g. https://skillproof-api.onrender.com   (no trailing slash)
+#   BACKEND_URL       — e.g. https://skillproof-2gu3.onrender.com  (no trailing slash)
 #   SCHEDULER_SECRET  — same value as the backend SCHEDULER_SECRET env var
 
 jobs:
-  # ─────────────────────────────────────────────────────────────
+  # ─────────────────────────────────────────────────��───────────
   # 1. Wake the Render free-tier service before hitting the API.
-  #    Free tier spins down after 15 min of inactivity; the first
-  #    request can take ~30 s to cold-start, so we warm it first.
+  #    Free tier spins down after 15 min of inactivity; first
+  #    request can take 50+ seconds to cold-start.
   # ─────────────────────────────────────────────────────────────
   warm-up:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping health endpoint to wake Render service
+      - name: Ping health endpoint until Render is awake
         run: |
           echo "Waking Render service..."
-          for i in 1 2 3 4 5; do
+          for i in 1 2 3 4 5 6 7 8 9 10; do
             STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-              --max-time 15 \
+              --max-time 20 \
               "${{ secrets.BACKEND_URL }}/health" || echo "000")
             echo "Attempt $i — HTTP $STATUS"
             if [ "$STATUS" = "200" ]; then
               echo "Service is up."
               exit 0
             fi
-            sleep 15
+            sleep 20
           done
-          echo "Service did not respond after 5 attempts — continuing anyway."
+          echo "Service did not respond after 10 attempts — continuing anyway."
 
   # ─────────────────────────────────────────────────────────────
-  # 2. Run the weekly re-analysis once the service is warm.
+  # 2. Fire the weekly re-analysis.
+  #    The endpoint returns 202 immediately and runs in background
+  #    — do NOT use --fail here, 202 is the expected success code.
   # ─────────────────────────────────────────────────────────────
   trigger:
     runs-on: ubuntu-latest
@@ -44,13 +46,26 @@ jobs:
     steps:
       - name: Trigger weekly re-analysis
         run: |
-          curl -X POST \
+          HTTP_STATUS=$(curl -s -o /tmp/response.json -w "%{http_code}" \
+            -X POST \
             "${{ secrets.BACKEND_URL }}/api/internal/run-weekly-reanalysis" \
             -H "X-Scheduler-Secret: ${{ secrets.SCHEDULER_SECRET }}" \
             -H "Content-Type: application/json" \
-            --max-time 300 \
-            --retry 2 \
-            --retry-delay 10 \
-            --retry-connrefused \
-            --fail \
-            --show-error
+            --max-time 30)
+
+          echo "HTTP status: $HTTP_STATUS"
+          echo "Response: $(cat /tmp/response.json)"
+
+          if [ "$HTTP_STATUS" = "202" ]; then
+            echo "SUCCESS — re-analysis accepted and running in background."
+            exit 0
+          elif [ "$HTTP_STATUS" = "403" ]; then
+            echo "FAILED — 403 Forbidden. Check SCHEDULER_SECRET matches Render env var."
+            exit 1
+          elif [ "$HTTP_STATUS" = "000" ]; then
+            echo "FAILED — connection timeout. Render may still be cold-starting."
+            exit 1
+          else
+            echo "UNEXPECTED status $HTTP_STATUS — treating as failure."
+            exit 1
+          fi
