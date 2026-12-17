@@ -5,8 +5,9 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts'
 import {
-  ArrowLeft, RefreshCw, Loader2, CheckCircle2, XCircle, AlertCircle,
-  TrendingUp, Send, BarChart2, ShieldAlert, ShieldCheck, Scale,
+  ArrowLeft, RefreshCw, Loader2, AlertCircle,
+  TrendingUp, Send, BarChart2, Scale,
+  CheckCircle2, XCircle, ShieldAlert, ShieldCheck,
   GitBranch, Clock, CheckCheck, Ban,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -17,6 +18,10 @@ import { useJobPoller } from '@/lib/hooks/useJobPoller'
 import api from '@/lib/api'
 import type { TargetRole, JobStatus, ChatMessage } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import VerdictPanel from '@/components/VerdictPanel'
+import GapAnalysisPanel from '@/components/GapAnalysisPanel'
+import TaskCard from '@/components/TaskCard'
+import PDFExportButton from '@/components/PDFExportButton'
 
 // ---------------------------------------------------------------------------
 // Types for API responses
@@ -24,8 +29,9 @@ import { cn } from '@/lib/utils'
 
 interface GapAnalysis {
   readiness_estimate: number
-  matched_requirements: Array<string | { requirement: string; evidence?: string }>
+  matched_requirements: Array<string | { requirement: string; evidence?: string; evidence_citation?: string }>
   missing_requirements: string[]
+  recommended_actions?: string[]
   citation_hallucination_rate?: number
 }
 
@@ -160,6 +166,12 @@ export default function TargetRoleDetailPage() {
               Analysis failed
             </div>
           )}
+          <PDFExportButton
+            targetRoleId={roleId}
+            disabled={isAnalyzing || !role?.latest_readiness_score}
+            variant="outline"
+            size="sm"
+          />
           <Button
             onClick={triggerAnalysis}
             disabled={isAnalyzing}
@@ -374,195 +386,11 @@ function ReadinessGauge({ score }: { score: number | null }) {
 
 // ---------------------------------------------------------------------------
 // Gap Analysis Panel
-// ---------------------------------------------------------------------------
-function GapAnalysisPanel({ gap }: { gap: GapAnalysis }) {
-  const matched = gap.matched_requirements ?? []
-  const missing = gap.missing_requirements ?? []
-
-  return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      {/* Matched */}
-      <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-5">
-        <div className="mb-4 flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-          <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
-            Matched Requirements
-          </p>
-          <Badge variant="secondary" className="ml-auto text-xs">
-            {matched.length}
-          </Badge>
-        </div>
-        {matched.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No matched requirements found.</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {matched.map((item, i) => {
-              const { requirement, evidence } = parseMatched(item)
-              return (
-                <li key={i} className="flex flex-col gap-0.5">
-                  <div className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                    <span className="text-sm">{requirement}</span>
-                  </div>
-                  {evidence && (
-                    <p className="ml-5.5 text-xs text-muted-foreground italic">
-                      ↳ {evidence}
-                    </p>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
-
-      {/* Missing */}
-      <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-5">
-        <div className="mb-4 flex items-center gap-2">
-          <XCircle className="h-4 w-4 text-red-500" />
-          <p className="text-sm font-semibold text-red-700 dark:text-red-400">
-            Missing Requirements
-          </p>
-          <Badge variant="secondary" className="ml-auto text-xs">
-            {missing.length}
-          </Badge>
-        </div>
-        {missing.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            No missing requirements — you tick all the boxes!
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {missing.map((req, i) => (
-              <li key={i} className="flex items-start gap-2">
-                <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-500" />
-                <span className="text-sm">{req}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
-  )
-}
-
 // ===========================================================================
 // VERDICT TAB
 // ===========================================================================
 function VerdictTab({ verdict, loading }: { verdict: Verdict | null; loading: boolean }) {
-  if (loading) {
-    return (
-      <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <Skeleton className="h-64 rounded-xl" />
-          <Skeleton className="h-64 rounded-xl" />
-          <Skeleton className="h-64 rounded-xl" />
-        </div>
-      </div>
-    )
-  }
-
-  if (!verdict) {
-    return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-16 text-center">
-        <Scale className="h-8 w-8 text-muted-foreground/40" />
-        <p className="text-sm font-medium">No verdict yet</p>
-        <p className="text-xs text-muted-foreground">
-          Run an analysis to generate the adversarial evaluation.
-        </p>
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex flex-col gap-6">
-      {/* Three verdict cards */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {/* Skeptic */}
-        <VerdictCard
-          icon={<ShieldAlert className="h-4 w-4 text-red-500" />}
-          title="Skeptic"
-          titleColor="text-red-700 dark:text-red-400"
-          borderColor="border-red-500/20"
-          bgColor="bg-red-500/5"
-          body={verdict.skeptic_case}
-          points={verdict.surviving_skeptic_points}
-          pointsLabel="Surviving concerns"
-          pointsColor="text-red-600 dark:text-red-400"
-          pointIcon={<XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-500" />}
-        />
-
-        {/* Advocate */}
-        <VerdictCard
-          icon={<ShieldCheck className="h-4 w-4 text-emerald-500" />}
-          title="Advocate"
-          titleColor="text-emerald-700 dark:text-emerald-400"
-          borderColor="border-emerald-500/20"
-          bgColor="bg-emerald-500/5"
-          body={verdict.advocate_case}
-          points={verdict.surviving_advocate_points}
-          pointsLabel="Strongest arguments"
-          pointsColor="text-emerald-600 dark:text-emerald-400"
-          pointIcon={<CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />}
-        />
-
-        {/* Judge */}
-        <div className="flex flex-col rounded-xl border border-border/60 bg-card p-5">
-          <div className="mb-3 flex items-center gap-2">
-            <Scale className="h-4 w-4 text-primary" />
-            <p className="text-sm font-semibold">Judge</p>
-            <Badge variant="secondary" className="ml-auto text-xs">
-              {Math.round(verdict.confidence * 100)}% confidence
-            </Badge>
-          </div>
-          <p className="text-sm leading-relaxed text-foreground/80">{verdict.final_verdict}</p>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-interface VerdictCardProps {
-  icon: React.ReactNode
-  title: string
-  titleColor: string
-  borderColor: string
-  bgColor: string
-  body: string
-  points: string[]
-  pointsLabel: string
-  pointsColor: string
-  pointIcon: React.ReactNode
-}
-
-function VerdictCard({
-  icon, title, titleColor, borderColor, bgColor, body,
-  points, pointsLabel, pointsColor, pointIcon,
-}: VerdictCardProps) {
-  return (
-    <div className={cn('flex flex-col rounded-xl border p-5', borderColor, bgColor)}>
-      <div className="mb-3 flex items-center gap-2">
-        {icon}
-        <p className={cn('text-sm font-semibold', titleColor)}>{title}</p>
-      </div>
-      <p className="mb-4 text-sm leading-relaxed text-foreground/80">{body}</p>
-      {points?.length > 0 && (
-        <>
-          <p className={cn('mb-2 text-xs font-medium uppercase tracking-wider', pointsColor)}>
-            {pointsLabel}
-          </p>
-          <ul className="flex flex-col gap-1.5">
-            {points.map((pt, i) => (
-              <li key={i} className="flex items-start gap-2 text-xs text-foreground/70">
-                {pointIcon}
-                {pt}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </div>
-  )
+  return <VerdictPanel verdict={verdict ?? undefined} loading={loading} />
 }
 
 // ===========================================================================
@@ -604,75 +432,6 @@ function TasksTab({
       <div className="lg:col-span-2">
         <ChatPanel roleId={roleId} />
       </div>
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Task Card
-// ---------------------------------------------------------------------------
-function TaskCard({ task }: { task: Task }) {
-  const statusConfig = {
-    assigned: {
-      label: 'Assigned',
-      className: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-      icon: <Clock className="h-3 w-3" />,
-    },
-    verified_complete: {
-      label: 'Verified Complete',
-      className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-      icon: <CheckCheck className="h-3 w-3" />,
-    },
-    expired: {
-      label: 'Expired',
-      className: 'border-border bg-muted/50 text-muted-foreground',
-      icon: <Ban className="h-3 w-3" />,
-    },
-  }[task.status]
-
-  const signal = task.verification_signal as Record<string, unknown> | undefined
-
-  return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border/60 bg-card p-5">
-      {/* Header row */}
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          {task.missing_requirement}
-        </p>
-        <span className={cn(
-          'flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium',
-          statusConfig.className,
-        )}>
-          {statusConfig.icon}
-          {statusConfig.label}
-        </span>
-      </div>
-
-      {/* Task description */}
-      <p className="text-sm leading-relaxed">{task.task_description}</p>
-
-      {/* Target repo */}
-      {task.target_repo && (
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <GitBranch className="h-3.5 w-3.5" />
-          <span className="font-mono">{task.target_repo}</span>
-        </div>
-      )}
-
-      {/* Verification signal */}
-      {signal && Object.keys(signal).length > 0 && (
-        <div className="rounded-lg border border-border/50 bg-muted/30 p-3">
-          <p className="mb-1.5 text-xs font-medium text-muted-foreground">Verification Signal</p>
-          <ul className="flex flex-col gap-1">
-            {Object.entries(signal).map(([k, v]) => (
-              <li key={k} className="flex gap-1.5 text-xs">
-                <span className="font-medium text-foreground/70">{k}:</span>
-                <span className="text-muted-foreground">{String(v)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
   )
 }
