@@ -278,48 +278,49 @@ class GitHubFetcher:
             results = self._client.search_issues(
                 f"author:{username} is:pr", sort="created", order="desc"
             )
-            for item in results[:_PR_CAP]:
-                # Safely get repo name
-                repo_name: Optional[str] = None
+            count = 0
+            for item in results:
+                if count >= _PR_CAP:
+                    break
                 try:
-                    repo_name = item.repository.name
-                except Exception:
-                    pass
+                    repo_name: Optional[str] = None
+                    try:
+                        repo_name = item.repository.name
+                    except Exception:
+                        pass
 
-                # Get PR details — as_pull_request() costs 1 extra API call per PR.
-                # Use search result fields where possible; only call as_pull_request
-                # for the merge status which isn't on the issue object.
-                merged = False
-                merged_at = None
-                additions = 0
-                deletions = 0
-                changed_files = 0
-                review_comments = 0
-                try:
-                    pr_obj = item.as_pull_request()
-                    merged = pr_obj.merged or False
-                    merged_at = pr_obj.merged_at
-                    # additions/deletions cost extra internally — skip for speed
-                except Exception:
-                    pass
+                    merged = False
+                    merged_at = None
+                    review_comments = 0
+                    try:
+                        pr_obj = item.as_pull_request()
+                        merged = pr_obj.merged or False
+                        merged_at = pr_obj.merged_at
+                    except Exception:
+                        pass
 
-                body = item.body or ""
-                prs.append({
-                    "title": item.title,
-                    "state": item.state,
-                    "merged": merged,
-                    "created_at": item.created_at,
-                    "merged_at": merged_at,
-                    "comments": item.comments,
-                    "review_comments": review_comments,
-                    "additions": additions,
-                    "deletions": deletions,
-                    "changed_files": changed_files,
-                    "body": body[:500],
-                    "repo": repo_name,
-                })
+                    prs.append({
+                        "title": item.title,
+                        "state": item.state,
+                        "merged": merged,
+                        "created_at": item.created_at,
+                        "merged_at": merged_at,
+                        "comments": item.comments,
+                        "review_comments": review_comments,
+                        "additions": 0,
+                        "deletions": 0,
+                        "changed_files": 0,
+                        "body": (item.body or "")[:500],
+                        "repo": repo_name,
+                    })
+                    count += 1
+                except Exception as item_exc:
+                    logger.debug("Skipping PR item for %s: %s", username, item_exc)
+                    continue
         except Exception as exc:
             logger.warning("Error fetching pull requests for %s: %s", username, exc)
+
+        return prs
 
         return prs
 
@@ -335,18 +336,25 @@ class GitHubFetcher:
                 sort="created",
                 order="desc",
             )
-            for item in results[:_REVIEW_CAP]:
-                repo_name: Optional[str] = None
+            count = 0
+            for item in results:
+                if count >= _REVIEW_CAP:
+                    break
                 try:
-                    repo_name = item.repository.name
-                except Exception:
-                    pass
-
-                reviews.append({
-                    "pr_title": item.title,
-                    "comment_count": item.comments,
-                    "repo": repo_name,
-                })
+                    repo_name: Optional[str] = None
+                    try:
+                        repo_name = item.repository.name
+                    except Exception:
+                        pass
+                    reviews.append({
+                        "pr_title": item.title,
+                        "comment_count": item.comments,
+                        "repo": repo_name,
+                    })
+                    count += 1
+                except Exception as item_exc:
+                    logger.debug("Skipping review item for %s: %s", username, item_exc)
+                    continue
         except Exception as exc:
             logger.warning("Error fetching code reviews for %s: %s", username, exc)
 

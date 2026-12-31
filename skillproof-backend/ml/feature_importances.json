@@ -1,0 +1,114 @@
+[
+  {
+    "feature": "total_reviews_given_90d",
+    "importance": 0.629470941953669
+  },
+  {
+    "feature": "total_reviews_given_365d",
+    "importance": 0.629470941953669
+  },
+  {
+    "feature": "total_commits_365d",
+    "importance": 0.6032170945893677
+  },
+  {
+    "feature": "avg_commits_per_active_day",
+    "importance": 0.5031193148804824
+  },
+  {
+    "feature": "pct_commits_with_body",
+    "importance": 0.3436172195767319
+  },
+  {
+    "feature": "weeks_with_activity_52w",
+    "importance": 0.2953955401413651
+  },
+  {
+    "feature": "pct_weeks_active_52w",
+    "importance": 0.2953955401413651
+  },
+  {
+    "feature": "active_days_365d",
+    "importance": 0.29335384477781196
+  },
+  {
+    "feature": "longest_commit_streak_days",
+    "importance": -0.22687006224600148
+  },
+  {
+    "feature": "pct_repos_with_topics",
+    "importance": 0.22587868090073776
+  },
+  {
+    "feature": "review_to_pr_ratio",
+    "importance": 0.20649055781918044
+  },
+  {
+    "feature": "avg_commit_message_length",
+    "importance": 0.18933394697719727
+  },
+  {
+    "feature": "total_commits_90d",
+    "importance": -0.1732289640940751
+  },
+  {
+    "feature": "distinct_languages_count",
+    "importance": 0.16788849496860542
+  },
+  {
+    "feature": "pct_repos_with_readme",
+    "importance": 0.1254546882028239
+  },
+  {
+    "feature": "avg_repo_stars",
+    "importance": 0.12423790149770511
+  },
+  {
+    "feature": "total_prs_365d",
+    "importance": 0.12316553786265948
+  },
+  {
+    "feature": "pct_commits_conventional_format",
+    "importance": 0.11915356107833378
+  },
+  {
+    "feature": "pr_merge_rate",
+    "importance": 0.08094304902907169
+  },
+  {
+    "feature": "active_days_90d",
+    "importance": -0.019823305834731113
+  },
+  {
+    "feature": "total_prs_90d",
+    "importance": -0.011602445772948246
+  },
+  {
+    "feature": "avg_pr_size_lines",
+    "importance": 0.0
+  },
+  {
+    "feature": "avg_pr_review_comments",
+    "importance": 0.0
+  },
+  {
+    "feature": "pct_reviews_requesting_changes",
+    "importance": 0.0
+  },
+  {
+    "feature": "has_pinned_repos",
+    "importance": 0.0
+  },
+  {
+    "feature": "total_issues_opened_365d",
+    "importance": 0.0
+  },
+  {
+    "feature": "total_issues_closed_365d",
+    "importance": 0.0
+  },
+  {
+    "feature": "issue_close_rate",
+    "importance": 0.0
+  }
+]

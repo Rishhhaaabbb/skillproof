@@ -288,3 +288,30 @@ def export_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
+
+
+@router.get("/feature-importances")
+def get_feature_importances(
+    user: User = Depends(get_current_user),
+):
+    """Return LR model feature importances ranked by absolute coefficient.
+
+    Returns the full ranked list when lr_model.pkl is loaded, or a 503
+    when the model hasn't been trained yet. No DB query needed.
+    """
+    from services.lr_scorer import LRScorer
+    scorer = LRScorer()
+    if not scorer.is_available():
+        raise HTTPException(
+            status_code=503,
+            detail="LR model not trained yet. Run ml/train_lr_model.py first.",
+        )
+    importances = scorer.get_feature_importances()
+    if importances is None:
+        raise HTTPException(status_code=503, detail="Could not extract feature importances.")
+    return {
+        "importances": importances,
+        "model_available": True,
+        "top_positive": [f for f in importances if f["importance"] > 0][:5],
+        "top_negative": [f for f in importances if f["importance"] < 0][:3],
+    }

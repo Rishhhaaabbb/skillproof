@@ -15,9 +15,12 @@ build/
 venv/
 env/
 
-# ML artifacts
-*.pkl
+# ML artifacts — exclude generic pkl/joblib except the trained SkillProof model
 *.joblib
+ml/lr_model.pkl
+!ml/lr_model.pkl
+ml/feature_importances.json
+!ml/feature_importances.json
 
 # Next.js
 .next/
