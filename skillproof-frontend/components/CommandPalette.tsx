@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   LayoutDashboard, Target, MessageSquare, Bell, Settings,
-  Share2, Search, ArrowRight,
+  Share2, Search, ArrowRight, BrainCircuit,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 const COMMANDS = [
   { id: 'dashboard',    label: 'Dashboard',          description: 'Your TPR score and activity overview', icon: LayoutDashboard, href: '/dashboard',      shortcut: '⌘D' },
   { id: 'target-roles', label: 'Target Roles',        description: 'Manage job roles and gap analysis',     icon: Target,           href: '/target-roles',   shortcut: '⌘R' },
+  { id: 'interview',    label: 'Interview Probe',     description: 'Scenario-based technical interview',    icon: BrainCircuit,     href: '/interview',      shortcut: '⌘I' },
   { id: 'chat',         label: 'Chat',                description: 'Ask SkillProof AI anything',            icon: MessageSquare,    href: '/chat',           shortcut: '⌘H' },
   { id: 'notifications',label: 'Notifications',       description: 'View unread score alerts and tasks',    icon: Bell,             href: '/notifications',  shortcut: '⌘B' },
   { id: 'settings',     label: 'Settings',            description: 'Edit profile, privacy, and account',   icon: Settings,         href: '/settings',       shortcut: '⌘,' },

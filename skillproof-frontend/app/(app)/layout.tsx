@@ -27,6 +27,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       const map: Record<string, string> = {
         d: '/dashboard',
         r: '/target-roles',   // ⌘R (roles)
+        i: '/interview',      // ⌘I (interview)
         h: '/chat',           // ⌘H (help/chat)
         b: '/notifications',  // ⌘B (bell)
         ',': '/settings',

@@ -42,6 +42,7 @@ from routers.public_profile import router as public_profile_router
 from routers.scheduler import router as scheduler_router
 from routers.jobs import router as jobs_router
 from routers.settings import router as settings_router
+from routers.interview import router as interview_router
 
 app.include_router(auth_router)
 app.include_router(analysis_router)
@@ -53,6 +54,7 @@ app.include_router(public_profile_router)
 app.include_router(scheduler_router)
 app.include_router(jobs_router)
 app.include_router(settings_router)
+app.include_router(interview_router)
 
 
 @app.get("/")

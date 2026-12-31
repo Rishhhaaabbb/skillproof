@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import {
   LayoutDashboard, Target, MessageSquare, Bell, Settings,
   LogOut, ShieldCheck, ExternalLink, ChevronDown,
-  Share2, Command,
+  Share2, Command, BrainCircuit,
 } from 'lucide-react'
 import { clearTokens } from '@/lib/auth'
 import { cn } from '@/lib/utils'
@@ -16,11 +16,12 @@ import type { User } from '@/lib/types'
 // Navigation items with keyboard shortcut hints
 // ---------------------------------------------------------------------------
 const navItems = [
-  { href: '/dashboard',    label: 'Dashboard',     icon: LayoutDashboard, shortcut: '⌘D' },
-  { href: '/target-roles', label: 'Target Roles',  icon: Target,          shortcut: '⌘R' },
-  { href: '/chat',         label: 'Chat',           icon: MessageSquare,   shortcut: '⌘H' },
-  { href: '/notifications',label: 'Notifications', icon: Bell,            shortcut: '⌘B' },
-  { href: '/settings',     label: 'Settings',       icon: Settings,        shortcut: '⌘,' },
+  { href: '/dashboard',    label: 'Dashboard',      icon: LayoutDashboard, shortcut: '⌘D' },
+  { href: '/target-roles', label: 'Target Roles',   icon: Target,          shortcut: '⌘R' },
+  { href: '/interview',    label: 'Interview Probe', icon: BrainCircuit,    shortcut: '⌘I' },
+  { href: '/chat',         label: 'Chat',            icon: MessageSquare,   shortcut: '⌘H' },
+  { href: '/notifications',label: 'Notifications',  icon: Bell,            shortcut: '⌘B' },
+  { href: '/settings',     label: 'Settings',        icon: Settings,        shortcut: '⌘,' },
 ]
 
 // ---------------------------------------------------------------------------
