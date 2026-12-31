@@ -138,3 +138,22 @@ def _extract_gap(analysis: Analysis, role: TargetRole) -> Dict[str, Any]:
     if role.latest_gap_analysis:
         return role.latest_gap_analysis
     return {}
+
+
+def diff_verdicts(before_verdict: Any, after_verdict: Any) -> Optional[Dict[str, Any]]:
+    """Compute a structured delta between two EvaluationVerdict objects.
+
+    Thin wrapper around VerdictDiff.diff() that returns None when either
+    verdict is missing, so callers don't need to guard.
+
+    Returns the VerdictDelta as a dict, or None if the diff can't be computed.
+    """
+    if before_verdict is None or after_verdict is None:
+        return None
+    try:
+        from evaluation.verdict_diff import VerdictDiff
+        delta = VerdictDiff.diff(before_verdict, after_verdict)
+        return delta.to_dict()
+    except Exception as exc:
+        logger.warning("VerdictDiff failed: %s", exc)
+        return None
