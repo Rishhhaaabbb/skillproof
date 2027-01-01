@@ -15,6 +15,7 @@ class Settings:
     GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview")
     GEMINI_FALLBACK_MODEL: str = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")
     USE_LLM_MOCK: bool = os.getenv("USE_LLM_MOCK", "false").lower() == "true"
+    USE_LANGGRAPH: bool = os.getenv("USE_LANGGRAPH", "false").lower() == "true"
 
     # Database
     DATABASE_URL: str = os.getenv("DATABASE_URL", "")

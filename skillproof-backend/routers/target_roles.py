@@ -106,8 +106,14 @@ def _run_role_analysis(user_id: int, target_role_id: int) -> Dict[str, Any]:
             skill_tags=tag_dicts,
         )
 
-        # 5. Adversarial evaluation
-        evaluator = AdversarialEvaluator()
+        # 5. Adversarial evaluation — use LangGraph pipeline if enabled
+        from config import settings
+        if settings.USE_LANGGRAPH:
+            from services.agent_graph import AgentGraph
+            evaluator = AgentGraph()
+        else:
+            evaluator = AdversarialEvaluator()
+
         verdict = evaluator.run_evaluation(
             db=db,
             user_id=user_id,
